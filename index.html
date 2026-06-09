@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Dorks Generator - Advanced Search Library</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d1117 100%);
+            color: #c9d1d9;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 20px;
+            border-bottom: 2px solid #30363d;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #58a6ff, #a371f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #8b949e;
+            font-size: 1.1em;
+        }
+
+        .input-section {
+            background: #21262d;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid #30363d;
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #58a6ff;
+            font-weight: 600;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: #0d1117;
+            border: 2px solid #30363d;
+            border-radius: 8px;
+            color: #c9d1d9;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.1);
+        }
+
+        .input-group input::placeholder {
+            color: #484f58;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #238636, #2ea043);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(46, 160, 67, 0.4);
+        }
+
+        .btn-secondary {
+            background: #21262d;
+            color: #58a6ff;
+            border: 2px solid #58a6ff;
+        }
+
+        .btn-secondary:hover {
+            background: #58a6ff;
+            color: #0d1117;
+        }
+
+        .btn-danger {
+            background: #da3633;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #f85149;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .category-section {
+            background: #21262d;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            border: 1px solid #30363d;
+        }
+
+        .category-header {
+            background: linear-gradient(90deg, #161b22, #21262d);
+            padding: 20px 25px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #30363d;
+            transition: all 0.3s ease;
+        }
+
+        .category-header:hover {
+            background: linear-gradient(90deg, #1f242c, #2d333b);
+        }
+
+        .category-header h3 {
+            color: #58a6ff;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .category-header .count {
+            background: #238636;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+        }
+
+        .category-header .toggle {
+            font-size: 1.5em;
+            color: #8b949e;
+            transition: transform 0.3s ease;
+        }
+
+        .category-section.collapsed .toggle {
+            transform: rotate(-90deg);
+        }
+
+        .category-content {
+            max-height: 600px;
+            overflow-y: auto;
+            transition: max-height 0.3s ease;
+        }
+
+        .category-section.collapsed .category-content {
+            max-height: 0;
+        }
+
+        .dork-item {
+            padding: 15px 25px;
+            border-bottom: 1px solid #30363d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.2s ease;
+        }
+
+        .dork-item:hover {
+            background: #161b22;
+        }
+
+        .dork-item:last-child {
+            border-bottom: none;
+        }
+
+        .dork-query {
+            flex: 1;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            color: #a5d6ff;
+            word-break: break-all;
+            line-height: 1.5;
+        }
+
+        .dork-actions {
+            display: flex;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .btn-icon {
+            padding: 8px 16px;
+            font-size: 0.85em;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-copy {
+            background: #8957e5;
+            color: white;
+        }
+
+        .btn-copy:hover {
+            background: #a371f7;
+        }
+
+        .btn-search {
+            background: #1f6feb;
+            color: white;
+        }
+
+        .btn-search:hover {
+            background: #388bfd;
+        }
+
+        .stats-bar {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+            border: 1px solid #30363d;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #58a6ff;
+        }
+
+        .stat-label {
+            color: #8b949e;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .filter-section {
+            background: #161b22;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #30363d;
+        }
+
+        .filter-section h4 {
+            color: #58a6ff;
+            margin-bottom: 15px;
+        }
+
+        .filter-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filter-tag {
+            padding: 8px 16px;
+            background: #21262d;
+            border: 2px solid #30363d;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .filter-tag:hover, .filter-tag.active {
+            background: #58a6ff;
+            border-color: #58a6ff;
+            color: #0d1117;
+        }
+
+        .export-section {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-btn {
+            padding: 15px 25px;
+            border-radius: 50px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .tooltip {
+            position: fixed;
+            background: #238636;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1000;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+            
+            .dork-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .dork-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #30363d;
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #484f58;
+        }
+
+        .info-box {
+            background: rgba(88, 166, 255, 0.1);
+            border-left: 4px solid #58a6ff;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .info-box h4 {
+            color: #58a6ff;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #8b949e;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #58a6ff;
+        }
+
+        .checkbox-item label {
+            color: #c9d1d9;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 OSINT Dorks Generator</h1>
+            <p>Advanced Google Dorks Library for Digital Investigations</p>
+        </header>
+
+        <div class="info-box">
+            <h4>ℹ️ About This Tool</h4>
+            <p>Enter any combination of identifiers below to generate a comprehensive library of Google dorks. 
+            These advanced search operators help uncover publicly available information for OSINT investigations. 
+            Always ensure you have proper authorization and are complying with applicable laws.</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-grid">
+                <div class="input-group">
+                    <label for="fullName">Full Name</label>
+                    <input type="text" id="fullName" placeholder="e.g., John Smith">
+                </div>
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+                    <input type="text" id="email" placeholder="e.g., john@example.com">
+                </div>
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="e.g., johnsmith123">
+                </div>
+                <div class="input-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="text" id="phone" placeholder="e.g., +1-555-123-4567">
+                </div>
+            </div>
+
+            <div class="checkbox-group">
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeSocial" checked>
+                    <label for="includeSocial">Social Media</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeDocuments" checked>
+                    <label for="includeDocuments">Documents</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeLeaks" checked>
+                    <label for="includeLeaks">Data Leaks</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeImages" checked>
+                    <label for="includeImages">Images</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeForums" checked>
+                    <label for="includeForums">Forums</label>
+                </div>
+                <div class="checkbox-item">
+                    <input type="checkbox" id="includeCode" checked>
+                    <label for="includeCode">Code Repos</label>
+                </div>
+            </div>
+
+            <div class="button-group" style="margin-top: 25px;">
+                <button class="btn-primary" onclick="generateDorks()">Generate Dorks</button>
+                <button class="btn-secondary" onclick="clearAll()">Clear All</button>
+            </div>
+        </div>
+
+        <div id="resultsSection" class="results-section">
+            <div class="stats-bar">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalDorks">0</div>
+                    <div class="stat-label">Total Dorks</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="activeFilters">0</div>
+                    <div class="stat-label">Active Categories</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="identifiersUsed">0</div>
+                    <div class="stat-label">Identifiers Used</div>
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <h4>Quick Filters</h4>
+                <div class="filter-tags" id="filterTags"></div>
+            </div>
+
+            <div id="dorksContainer"></div>
+        </div>
+    </div>
+
+    <div class="export-section" id="exportSection" style="display: none;">
+        <button class="btn-secondary export-btn" onclick="exportToJSON()">📥 Export JSON</button>
+        <button class="btn-primary export-btn" onclick="exportToTXT()">📄 Export TXT</button>
+    </div>
+
+    <div class="tooltip" id="tooltip">Copied!</div>
+
+    <script>
+        // Dorks database organized by category
+        const dorksDB = {
+            name: {
+                label: "👤 Name-Based Searches",
+                queries: [
+                    { template: '"{name}"', desc: "Exact name match" },
+                    { template: '"{name}" intext:contact', desc: "Contact pages with name" },
+                    { template: '"{name}" filetype:pdf', desc: "PDF documents" },
+                    { template: '"{name}" filetype:doc OR filetype:docx', desc: "Word documents" },
+                    { template: '"{name}" filetype:xls OR filetype:xlsx', desc: "Excel spreadsheets" },
+                    { template: '"{name}" inurl:resume', desc: "Resume/CV pages" },
+                    { template: '"{name}" "curriculum vitae"', desc: "CV documents" },
+                    { template: '"{name}" site:linkedin.com', desc: "LinkedIn profiles" },
+                    { template: '"{name}" site:facebook.com', desc: "Facebook profiles" },
+                    { template: '"{name}" site:twitter.com OR site:x.com', desc: "Twitter/X profiles" },
+                    { template: '"{name}" site:instagram.com', desc: "Instagram profiles" },
+                    { template: '"{name}" site:github.com', desc: "GitHub profiles" },
+                    { template: '"{name}" site:medium.com', desc: "Medium articles" },
+                    { template: '"{name}" "phone number"', desc: "Phone number associations" },
+                    { template: '"{name}" "address"', desc: "Address associations" },
+                    { template: '"{name}" obituary', desc: "Obituary records" },
+                    { template: '"{name}" "born"', desc: "Birth records" },
+                    { template: '"{name}" mugshot', desc: "Mugshot records" },
+                    { template: '"{name}" court records', desc: "Court documents" },
+                    { template: '"{name}" lawsuit', desc: "Legal proceedings" },
+                    { template: '"{name}" site:zoominfo.com', desc: "ZoomInfo profiles" },
+                    { template: '"{name}" site:rocketreach.co', desc: "RocketReach profiles" },
+                    { template: '"{name}" site:crunchbase.com', desc: "Crunchbase profiles" },
+                    { template: '"{name}" "public records"', desc: "Public records" },
+                    { template: '"{name}" voter registration', desc: "Voter records" },
+                    { template: '"{name}" property records', desc: "Property ownership" },
+                    { template: '"{name}" business registration', desc: "Business filings" },
+                    { template: '"{name}" trademark', desc: "Trademark records" },
+                    { template: '"{name}" patent', desc: "Patent records" },
+                    { template: '"{name}" dissertation', desc: "Academic papers" },
+                    { template: '"{name}" thesis', desc: "Thesis documents" },
+                    { template: '"{name}" researchgate', desc: "ResearchGate profile" },
+                    { template: '"{name}" orcid', desc: "ORCID profile" },
+                    { template: '"{name}" google scholar', desc: "Google Scholar" },
+                    { template: '"{name}" site:academia.edu', desc: "Academia.edu" },
+                    { template: '"{name}" "author"', desc: "Author mentions" }
+                ]
+            },
+            email: {
+                label: "📧 Email-Based Searches",
+                queries: [
+                    { template: '"{email}"', desc: "Exact email match" },
+                    { template: '"{email}" filetype:pdf', desc: "PDF documents" },
+                    { template: '"{email}" filetype:csv', desc: "CSV data files" },
+                    { template: '"{email}" filetype:txt', desc: "Text files" },
+                    { template: '"{email}" filetype:sql', desc: "Database dumps" },
+                    { template: '"{email}" "password"', desc: "Password mentions" },
+                    { template: '"{email}" "leaked"', desc: "Leak references" },
+                    { template: '"{email}" "breach"', desc: "Breach mentions" },
+                    { template: '"{email}" site:pastebin.com', desc: "Pastebin posts" },
+                    { template: '"{email}" site:github.com', desc: "GitHub commits" },
+                    { template: '"{email}" site:gitlab.com', desc: "GitLab commits" },
+                    { template: '"{email}" site:bitbucket.org', desc: "Bitbucket" },
+                    { template: '"{email}" "FROM:" filetype:eml', desc: "Email files" },
+                    { template: '"{email}" "TO:" filetype:eml', desc: "Email recipients" },
+                    { template: '"{email}" intext:username', desc: "Username associations" },
+                    { template: '"{email}" intext:login', desc: "Login pages" },
+                    { template: '"{email}" intext:signup', desc: "Registration pages" },
+                    { template: '"{email}" site:haveibeenpwned.com', desc: "Breach check" },
+                    { template: '"{email}" "dehashed"', desc: "Dehashed mentions" },
+                    { template: '"{email}" "intelx"', desc: "Intelligence X" },
+                    { template: '"{email}" site:psbdmp.ws', desc: "Pastebin dumps" },
+                    { template: '"{email}" "database"', desc: "Database mentions" },
+                    { template: '"{email}" "dump"', desc: "Data dumps" },
+                    { template: '"{email}" "credentials"', desc: "Credential leaks" },
+                    { template: '"{email}" "account"', desc: "Account mentions" },
+                    { template: '"{email}" "registration"', desc: "Registration data" },
+                    { template: '"{email}" "subscription"', desc: "Subscriptions" },
+                    { template: '"{email}" "newsletter"', desc: "Newsletter signups" },
+                    { template: '"{email}" "contact"', desc: "Contact forms" },
+                    { template: '"{email}" "whois"', desc: "Domain WHOIS" },
+                    { template: '"{email}" "registrant"', desc: "Domain registration" },
+                    { template: '"{email}" site:web.archive.org', desc: "Wayback Machine" },
+                    { template: '"{email}" "cache"', desc: "Cached content" },
+                    { template: '"{email}" "forum"', desc: "Forum posts" },
+                    { template: '"{email}" "comment"', desc: "Comments" }
+                ]
+            },
+            username: {
+                label: "🔑 Username-Based Searches",
+                queries: [
+                    { template: '"{username}"', desc: "Exact username" },
+                    { template: 'intitle:"{username}"', desc: "Title mentions" },
+                    { template: 'inurl:"{username}"', desc: "URL mentions" },
+                    { template: '"{username}" site:github.com', desc: "GitHub profile" },
+                    { template: '"{username}" site:gitlab.com', desc: "GitLab profile" },
+                    { template: '"{username}" site:twitter.com OR site:x.com', desc: "Twitter/X" },
+                    { template: '"{username}" site:instagram.com', desc: "Instagram" },
+                    { template: '"{username}" site:facebook.com', desc: "Facebook" },
+                    { template: '"{username}" site:linkedin.com', desc: "LinkedIn" },
+                    { template: '"{username}" site:reddit.com', desc: "Reddit" },
+                    { template: '"{username}" site:youtube.com', desc: "YouTube" },
+                    { template: '"{username}" site:tiktok.com', desc: "TikTok" },
+                    { template: '"{username}" site:twitch.tv', desc: "Twitch" },
+                    { template: '"{username}" site:deviantart.com', desc: "DeviantArt" },
+                    { template: '"{username}" site:pinterest.com', desc: "Pinterest" },
+                    { template: '"{username}" site:medium.com', desc: "Medium" },
+                    { template: '"{username}" site:quora.com', desc: "Quora" },
+                    { template: '"{username}" site:stackoverflow.com', desc: "Stack Overflow" },
+                    { template: '"{username}" site:discord.com', desc: "Discord" },
+                    { template: '"{username}" site:telegram.me', desc: "Telegram" },
+                    { template: '"{username}" site:pastebin.com', desc: "Pastebin" },
+                    { template: '"{username}" site:imgur.com', desc: "Imgur" },
+                    { template: '"{username}" site:flickr.com', desc: "Flickr" },
+                    { template: '"{username}" site:soundcloud.com', desc: "SoundCloud" },
+                    { template: '"{username}" site:spotify.com', desc: "Spotify" },
+                    { template: '"{username}" site:steamcommunity.com', desc: "Steam" },
+                    { template: '"{username}" site:xbox.com', desc: "Xbox" },
+                    { template: '"{username}" site:playstation.com', desc: "PlayStation" },
+                    { template: '"{username}" site:nintendo.com', desc: "Nintendo" },
+                    { template: '"{username}" "forum"', desc: "Forum profiles" },
+                    { template: '"{username}" "profile"', desc: "Profile pages" },
+                    { template: '"{username}" "member"', desc: "Membership sites" },
+                    { template: '"{username}" "user"', desc: "User pages" },
+                    { template: '"{username}" "account"', desc: "Account pages" },
+                    { template: '"{username}" "author"', desc: "Author pages" },
+                    { template: '"{username}" "contact"', desc: "Contact info" },
+                    { template: '"{username}" "about"', desc: "About pages" },
+                    { template: '"{username}" "bio"', desc: "Biography mentions" },
+                    { template: '"{username}" "resume"', desc: "Resume mentions" },
+                    { template: '"{username}" "portfolio"', desc: "Portfolio sites" },
+                    { template: '"{username}" "blog"', desc: "Blog mentions" },
+                    { template: '"{username}" "website"', desc: "Personal websites" },
+                    { template: '"{username}" filetype:pdf', desc: "PDF documents" },
+                    { template: '"{username}" "leaked"', desc: "Leak references" },
+                    { template: '"{username}" "password"', desc: "Password mentions" },
+                    { template: '"{username}" "email"', desc: "Email associations" },
+                    { template: '"{username}" site:haveibeenpwned.com', desc: "Breach data" },
+                    { template: 'site:username-checker.com "{username}"', desc: "Username checkers" },
+                    { template: '"{username}" site:checkusernames.com', desc: "Username availability" },
+                    { template: '"{username}" "sherlock"', desc: "Sherlock tool results" }
+                ]
+            },
+            phone: {
+                label: "📱 Phone-Based Searches",
+                queries: [
+                    { template: '"{phone}"', desc: "Exact phone match" },
+                    { template: '"{phone}" intext:contact', desc: "Contact pages" },
+                    { template: '"{phone}" filetype:pdf', desc: "PDF documents" },
+                    { template: '"{phone}" filetype:csv', desc: "CSV files" },
+                    { template: '"{phone}" filetype:xls', desc: "Excel files" },
+                    { template: '"{phone}" "business"', desc: "Business listings" },
+                    { template: '"{phone}" "company"', desc: "Company records" },
+                    { template: '"{phone}" site:yellowpages.com', desc: "Yellow Pages" },
+                    { template: '"{phone}" site:whitepages.com', desc: "White Pages" },
+                    { template: '"{phone}" site:spokeo.com', desc: "Spokeo" },
+                    { template: '"{phone}" site:beenverified.com', desc: "BeenVerified" },
+                    { template: '"{phone}" site:intelius.com', desc: "Intelius" },
+                    { template: '"{phone}" site:truepeoplesearch.com', desc: "TruePeopleSearch" },
+                    { template: '"{phone}" "reverse lookup"', desc: "Reverse lookup" },
+                    { template: '"{phone}" "caller id"', desc: "Caller ID info" },
+                    { template: '"{phone}" "spam"', desc: "Spam reports" },
+                    { template: '"{phone}" "scam"', desc: "Scam reports" },
+                    { template: '"{phone}" "telemarketer"', desc: "Telemarketing" },
+                    { template: '"{phone}" site:800notes.com', desc: "800notes" },
+                    { template: '"{phone}" site:who-called.co.uk', desc: "Who Called UK" },
+                    { template: '"{phone}" site:whocalled.us', desc: "Who Called US" },
+                    { template: '"{phone}" "complaint"', desc: "Complaints" },
+                    { template: '"{phone}" "review"', desc: "Reviews" },
+                    { template: '"{phone}" "rating"', desc: "Ratings" },
+                    { template: '"{phone}" "owner"', desc: "Owner info" },
+                    { template: '"{phone}" "registered"', desc: "Registration info" },
+                    { template: '"{phone}" "listing"', desc: "Listings" },
+                    { template: '"{phone}" "directory"', desc: "Directories" },
+                    { template: '"{phone}" "classified"', desc: "Classified ads" },
+                    { template: '"{phone}" "craigslist"', desc: "Craigslist posts" },
+                    { template: '"{phone}" "facebook marketplace"', desc: "FB Marketplace" },
+                    { template: '"{phone}" "ebay"', desc: "eBay listings" },
+                    { template: '"{phone}" "amazon"', desc: "Amazon seller" },
+                    { template: '"{phone}" "whatsapp"', desc: "WhatsApp" },
+                    { template: '"{phone}" "telegram"', desc: "Telegram" },
+                    { template: '"{phone}" "signal"', desc: "Signal" },
+                    { template: '"{phone}" "viber"', desc: "Viber" },
+                    { template: '"{phone}" "wechat"', desc: "WeChat" },
+                    { template: '"{phone}" "line"', desc: "LINE app" },
+                    { template: '"{phone}" "sms"', desc: "SMS references" },
+                    { template: '"{phone}" "text"', desc: "Text message" },
+                    { template: '"{phone}" "voicemail"', desc: "Voicemail" },
+                    { template: '"{phone}" "fax"', desc: "Fax number" }
+                ]
+            },
+            combined: {
+                label: "🔗 Combined Searches",
+                queries: [
+                    { template: '("{name}" OR "{email}" OR "{username}")', desc: "Any identifier match" },
+                    { template: '"{name}" "{email}"', desc: "Name + Email" },
+                    { template: '"{name}" "{username}"', desc: "Name + Username" },
+                    { template: '"{name}" "{phone}"', desc: "Name + Phone" },
+                    { template: '"{email}" "{username}"', desc: "Email + Username" },
+                    { template: '"{email}" "{phone}"', desc: "Email + Phone" },
+                    { template: '"{username}" "{phone}"', desc: "Username + Phone" },
+                    { template: '"{name}" "{email}" "{username}"', desc: "All three" },
+                    { template: '("{name}" OR "{username}") "{phone}"', desc: "Name/Username + Phone" },
+                    { template: '"{name}" filetype:pdf OR filetype:doc', desc: "Name in documents" },
+                    { template: '"{email}" "password" OR "login"', desc: "Email credentials" },
+                    { template: '"{username}" "email" OR "contact"', desc: "Username contact info" },
+                    { template: '("{name}" | "{email}" | "{username}") site:social', desc: "Social media combined" },
+                    { template: '"{name}" ("{email}" OR "{phone}")', desc: "Name + contact info" },
+                    { template: '"{username}" ("{email}" OR "{phone}")', desc: "Username + contact" },
+                    { template: 'intitle:"{username}" OR intitle:"{name}"', desc: "Title search combined" },
+                    { template: 'inurl:"{username}" OR inurl:"{name}"', desc: "URL search combined" },
+                    { template: '"{name}" OR "{username}" filetype:pdf', desc: "Documents combined" },
+                    { template: '"{email}" OR "{phone}" "contact"', desc: "Contact info combined" }
+                ]
+            },
+            documents: {
+                label: "📄 Document Searches",
+                queries: [
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:pdf', desc: "PDF files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:doc OR filetype:docx', desc: "Word documents" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:xls OR filetype:xlsx', desc: "Excel files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:ppt OR filetype:pptx', desc: "PowerPoint" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:txt', desc: "Text files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:csv', desc: "CSV data" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:sql', desc: "SQL dumps" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:json', desc: "JSON files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:xml', desc: "XML files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:log', desc: "Log files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:conf', desc: "Config files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:env', desc: "Environment files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:backup', desc: "Backup files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:bak', desc: "BAK files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:old', desc: "Old files" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:zip', desc: "ZIP archives" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:tar', desc: "TAR archives" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:rar', desc: "RAR archives" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:7z', desc: "7Z archives" },
+                    { template: '("{name}" OR "{email}" OR "{username}") filetype:sql.gz', desc: "Compressed SQL" },
+                    { template: '("{name}" OR "{email}" OR "{username}") "index of" filetype:', desc: "Directory listings" },
+                    { template: '("{name}" OR "{email}" OR "{username}") intitle:"index.of"', desc: "Open directories" }
+                ]
+            },
+            social: {
+                label: "🌐 Social Media Deep Search",
+                queries: [
+                    { template: 'site:facebook.com "{name}" OR "{email}" OR "{username}"', desc: "Facebook" },
+                    { template: 'site:twitter.com OR site:x.com "{name}" OR "{email}" OR "{username}"', desc: "Twitter/X" },
+                    { template: 'site:instagram.com "{name}" OR "{email}" OR "{username}"', desc: "Instagram" },
+                    { template: 'site:linkedin.com "{name}" OR "{email}" OR "{username}"', desc: "LinkedIn" },
+                    { template: 'site:reddit.com "{name}" OR "{email}" OR "{username}"', desc: "Reddit" },
+                    { template: 'site:youtube.com "{name}" OR "{email}" OR "{username}"', desc: "YouTube" },
+                    { template: 'site:tiktok.com "{name}" OR "{email}" OR "{username}"', desc: "TikTok" },
+                    { template: 'site:twitch.tv "{name}" OR "{email}" OR "{username}"', desc: "Twitch" },
+                    { template: 'site:discord.com "{name}" OR "{email}" OR "{username}"', desc: "Discord" },
+                    { template: 'site:telegram.me "{name}" OR "{email}" OR "{username}"', desc: "Telegram" },
+                    { template: 'site:whatsapp.com "{name}" OR "{email}" OR "{username}"', desc: "WhatsApp" },
+                    { template: 'site:snapchat.com "{name}" OR "{email}" OR "{username}"', desc: "Snapchat" },
+                    { template: 'site:pinterest.com "{name}" OR "{email}" OR "{username}"', desc: "Pinterest" },
+                    { template: 'site:tumblr.com "{name}" OR "{email}" OR "{username}"', desc: "Tumblr" },
+                    { template: 'site:medium.com "{name}" OR "{email}" OR "{username}"', desc: "Medium" },
+                    { template: 'site:quora.com "{name}" OR "{email}" OR "{username}"', desc: "Quora" },
+                    { template: 'site:goodreads.com "{name}" OR "{email}" OR "{username}"', desc: "Goodreads" },
+                    { template: 'site:strava.com "{name}" OR "{email}" OR "{username}"', desc: "Strava" },
+                    { template: 'site:spotify.com "{name}" OR "{email}" OR "{username}"', desc: "Spotify" },
+                    { template: 'site:soundcloud.com "{name}" OR "{email}" OR "{username}"', desc: "SoundCloud" },
+                    { template: 'site:deviantart.com "{name}" OR "{email}" OR "{username}"', desc: "DeviantArt" },
+                    { template: 'site:behance.net "{name}" OR "{email}" OR "{username}"', desc: "Behance" },
+                    { template: 'site:dribbble.com "{name}" OR "{email}" OR "{username}"', desc: "Dribbble" },
+                    { template: 'site:500px.com "{name}" OR "{email}" OR "{username}"', desc: "500px" },
+                    { template: 'site:flickr.com "{name}" OR "{email}" OR "{username}"', desc: "Flickr" }
+                ]
+            },
+            images: {
+                label: "🖼️ Image & Media Search",
+                queries: [
+                    { template: '("{name}" OR "{email}" OR "{username}") site:imgur.com', desc: "Imgur" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:flickr.com', desc: "Flickr" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:images.google.com', desc: "Google Images" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:pinterest.com', desc: "Pinterest images" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:instagram.com', desc: "Instagram photos" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:facebook.com', desc: "Facebook photos" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:deviantart.com', desc: "DeviantArt" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:artstation.com', desc: "ArtStation" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:unsplash.com', desc: "Unsplash" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:pexels.com', desc: "Pexels" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:pixabay.com', desc: "Pixabay" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:shutterstock.com', desc: "Shutterstock" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:gettyimages.com', desc: "Getty Images" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:alamy.com', desc: "Alamy" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:istockphoto.com', desc: "iStock" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:photobucket.com', desc: "Photobucket" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:tinypic.com', desc: "TinyPic" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:imagebam.com', desc: "ImageBam" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:postimg.cc', desc: "Postimage" },
+                    { template: '("{name}" OR "{email}" OR "{username}") site:imgbb.com', desc: "ImgBB" }
+                ]
+            },
+            code: {
+                label: "💻 Code Repository Search",
+                queries: [
+                    { template: '"{username}" OR "{email}" site:github.com', desc: "GitHub" },
+                    { template: '"{username}" OR "{email}" site:gitlab.com', desc: "GitLab" },
+                    { template: '"{username}" OR "{email}" site:bitbucket.org', desc: "Bitbucket" },
+                    { template: '"{username}" OR "{email}" site:sourceforge.net', desc: "SourceForge" },
+                    { template: '"{username}" OR "{email}" site:codepen.io', desc: "CodePen" },
+                    { template: '"{username}" OR "{email}" site:jsfiddle.net', desc: "JSFiddle" },
+                    { template: '"{username}" OR "{email}" site:repl.it', desc: "Replit" },
+                    { template: '"{username}" OR "{email}" site:stackoverflow.com', desc: "Stack Overflow" },
+                    { template: '"{username}" OR "{email}" site:stackexchange.com', desc: "Stack Exchange" },
+                    { template: '"{username}" OR "{email}" site:npmjs.com', desc: "NPM" },
+                    { template: '"{username}" OR "{email}" site:packagist.org', desc: "Packagist" },
+                    { template: '"{username}" OR "{email}" site:pypi.org', desc: "PyPI" },
+                    { template: '"{username}" OR "{email}" site:rubygems.org', desc: "RubyGems" },
+                    { template: '"{username}" OR "{email}" site:maven.apache.org', desc: "Maven" },
+                    { template: '"{username}" OR "{email}" site:nuget.org', desc: "NuGet" },
+                    { template: '"{username}" OR "{email}" site:dockerhub.com', desc: "Docker Hub" },
+                    { template: '"{username}" OR "{email}" site:kaggle.com', desc: "Kaggle" },
+                    { template: '"{username}" OR "{email}" site:colab.research.google.com', desc: "Google Colab" },
+                    { template: '"{username}" OR "{email}" site:pastie.org', desc: "Pastie" },
+                    { template: '"{username}" OR "{email}" site:pastebin.com', desc: "Pastebin code" },
+                    { template: '"{username}" OR "{email}" site:ghostbin.co', desc: "Ghostbin" },
+                    { template: '"{username}" OR "{email}" site:termbin.com', desc: "Termbin" }
+                ]
+            },
+            leaks: {
+                label: "🔓 Breach & Leak Search",
+                queries: [
+                    { template: '"{email}" site:haveibeenpwned.com', desc: "Have I Been Pwned" },
+                    { template: '"{email}" site:dehashed.com', desc: "Dehashed" },
+                    { template: '"{email}" site:intelx.io', desc: "Intelligence X" },
+                    { template: '"{email}" site:psbdmp.ws', desc: "PSBDMP" },
+                    { template: '"{email}" site:leak-lookup.com', desc: "Leak Lookup" },
+                    { template: '"{email}" site:scylla.sh', desc: "Scylla" },
+                    { template: '"{email}" site:leakcheck.io', desc: "LeakCheck" },
+                    { template: '"{email}" site:breachdirectory.org', desc: "BreachDirectory" },
+                    { template: '"{email}" site:hudsonrock.com', desc: "Hudson Rock" },
+                    { template: '"{email}" "database" "leaked"', desc: "Database leaks" },
+                    { template: '"{email}" "dump" "password"', desc: "Password dumps" },
+                    { template: '"{username}" "leaked" "database"', desc: "Username leaks" },
+                    { template: '"{username}" "breach" "credentials"', desc: "Credential breaches" },
+                    { template: '"{email}" OR "{username}" site:pastebin.com "leak"', desc: "Pastebin leaks" },
+                    { template: '"{email}" OR "{username}" "combo list"', desc: "Combo lists" },
+                    { template: '"{email}" OR "{username}" "account dump"', desc: "Account dumps" },
+                    { template: '"{phone}" "leaked" "database"', desc: "Phone number leaks" },
+                    { template: '"{phone}" "breach" "exposed"', desc: "Phone breaches" }
+                ]
+            },
+            forums: {
+                label: "💬 Forum & Community Search",
+                queries: [
+                    { template: '"{name}" OR "{username}" site:reddit.com', desc: "Reddit" },
+                    { template: '"{name}" OR "{username}" site:quora.com', desc: "Quora" },
+                    { template: '"{name}" OR "{username}" site:stackexchange.com', desc: "Stack Exchange" },
+                    { template: '"{name}" OR "{username}" site:stackoverflow.com', desc: "Stack Overflow" },
+                    { template: '"{name}" OR "{username}" site:4chan.org', desc: "4chan" },
+                    { template: '"{name}" OR "{username}" site:8kun.top', desc: "8kun" },
+                    { template: '"{name}" OR "{username}" site:voat.co', desc: "Voat" },
+                    { template: '"{name}" OR "{username}" site:disqus.com', desc: "Disqus" },
+                    { template: '"{name}" OR "{username}" "forum" "member"', desc: "Forum members" },
+                    { template: '"{name}" OR "{username}" "community" "user"', desc: "Community users" },
+                    { template: '"{name}" OR "{username}" site:bodybuilding.com', desc: "Bodybuilding.com" },
+                    { template: '"{name}" OR "{username}" site:ign.com', desc: "IGN" },
+                    { template: '"{name}" OR "{username}" site:gamespot.com', desc: "GameSpot" },
+                    { template: '"{name}" OR "{username}" site:neogaf.com', desc: "NeoGAF" },
+                    { template: '"{name}" OR "{username}" site:resetera.com', desc: "ResetEra" },
+                    { template: '"{name}" OR "{username}" site:mumsnet.com', desc: "Mumsnet" },
+                    { template: '"{name}" OR "{username}" site: mumsnet.com', desc: "Mumsnet" },
+                    { template: '"{name}" OR "{username}" site:reddit.com/r/', desc: "Subreddits" },
+                    { template: '"{name}" OR "{username}" "AMA" site:reddit.com', desc: "Reddit AMAs" },
+                    { template: '"{name}" OR "{username}" "verified" site:reddit.com', desc: "Verified Reddit" }
+                ]
+            }
+        };
+
+        let generatedDorks = [];
+        let activeFilters = new Set();
+
+        function generateDorks() {
+            const name = document.getElementById('fullName').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+
+            // Check if at least one field is filled
+            if (!name && !email && !username && !phone) {
+                showTooltip('Please enter at least one identifier', document.querySelector('.btn-primary'));
+                return;
+            }
+
+            // Get enabled categories
+            const includeSocial = document.getElementById('includeSocial').checked;
+            const includeDocuments = document.getElementById('includeDocuments').checked;
+            const includeLeaks = document.getElementById('includeLeaks').checked;
+            const includeImages = document.getElementById('includeImages').checked;
+            const includeForums = document.getElementById('includeForums').checked;
+            const includeCode = document.getElementById('includeCode').checked;
+
+            generatedDorks = [];
+            const categories = [];
+
+            // Always include basic categories
+            if (name) categories.push('name');
+            if (email) categories.push('email');
+            if (username) categories.push('username');
+            if (phone) categories.push('phone');
+            if ((name && email) || (name && username) || (email && username)) categories.push('combined');
+
+            // Optional categories
+            if (includeDocuments) categories.push('documents');
+            if (includeSocial) categories.push('social');
+            if (includeImages) categories.push('images');
+            if (includeCode) categories.push('code');
+            if (includeLeaks) categories.push('leaks');
+            if (includeForums) categories.push('forums');
+
+            // Generate dorks for each category
+            categories.forEach(cat => {
+                if (dorksDB[cat]) {
+                    dorksDB[cat].queries.forEach(q => {
+                        let query = q.template
+                            .replace(/{name}/g, name || 'N/A')
+                            .replace(/{email}/g, email || 'N/A')
+                            .replace(/{username}/g, username || 'N/A')
+                            .replace(/{phone}/g, phone || 'N/A');
+                        
+                        // Skip if template contains N/A and no replacement available
+                        if (query.includes('N/A') && !query.includes('OR')) return;
+                        if (query.includes('"N/A"')) return;
+
+                        generatedDorks.push({
+                            category: cat,
+                            categoryLabel: dorksDB[cat].label,
+                            query: query,
+                            description: q.desc
+                        });
+                    });
+                }
+            });
+
+            displayResults();
+            updateStats(name, email, username, phone, categories);
+        }
+
+        function displayResults() {
+            const container = document.getElementById('dorksContainer');
+            const resultsSection = document.getElementById('resultsSection');
+            const exportSection = document.getElementById('exportSection');
+            
+            container.innerHTML = '';
+            
+            // Group by category
+            const grouped = {};
+            generatedDorks.forEach(d => {
+                if (!grouped[d.category]) grouped[d.category] = [];
+                grouped[d.category].push(d);
+            });
+
+            // Create filter tags
+            const filterContainer = document.getElementById('filterTags');
+            filterContainer.innerHTML = '';
+            Object.keys(grouped).forEach(cat => {
+                const tag = document.createElement('div');
+                tag.className = 'filter-tag active';
+                tag.textContent = `${dorksDB[cat]?.label || cat} (${grouped[cat].length})`;
+                tag.onclick = () => toggleFilter(cat, tag);
+                filterContainer.appendChild(tag);
+                activeFilters.add(cat);
+            });
+
+            // Render categories
+            Object.keys(grouped).forEach(cat => {
+                const section = document.createElement('div');
+                section.className = 'category-section';
+                section.id = `cat-${cat}`;
+                
+                const header = document.createElement('div');
+                header.className = 'category-header';
+                header.onclick = () => toggleCategory(section);
+                header.innerHTML = `
+                    <h3>${dorksDB[cat]?.label || cat} <span class="count">${grouped[cat].length}</span></h3>
+                    <span class="toggle">▼</span>
+                `;
+                
+                const content = document.createElement('div');
+                content.className = 'category-content';
+                
+                grouped[cat].forEach((dork, idx) => {
+                    const item = document.createElement('div');
+                    item.className = 'dork-item';
+                    item.innerHTML = `
+                        <div class="dork-query" title="${dork.description}">${escapeHtml(dork.query)}</div>
+                        <div class="dork-actions">
+                            <button class="btn-icon btn-copy" onclick="copyToClipboard('${escapeJs(dork.query)}', this)">📋 Copy</button>
+                            <button class="btn-icon btn-search" onclick="searchGoogle('${escapeJs(dork.query)}')">🔍 Search</button>
+                        </div>
+                    `;
+                    content.appendChild(item);
+                });
+                
+                section.appendChild(header);
+                section.appendChild(content);
+                container.appendChild(section);
+            });
+
+            resultsSection.classList.add('active');
+            exportSection.style.display = 'flex';
+        }
+
+        function toggleFilter(cat, element) {
+            const section = document.getElementById(`cat-${cat}`);
+            if (activeFilters.has(cat)) {
+                activeFilters.delete(cat);
+                element.classList.remove('active');
+                section.style.display = 'none';
+            } else {
+                activeFilters.add(cat);
+                element.classList.add('active');
+                section.style.display = 'block';
+            }
+            updateActiveFilterCount();
+        }
+
+        function toggleCategory(section) {
+            section.classList.toggle('collapsed');
+        }
+
+        function updateStats(name, email, username, phone, categories) {
+            document.getElementById('totalDorks').textContent = generatedDorks.length;
+            document.getElementById('activeFilters').textContent = categories.length;
+            
+            let identifiers = 0;
+            if (name) identifiers++;
+            if (email) identifiers++;
+            if (username) identifiers++;
+            if (phone) identifiers++;
+            document.getElementById('identifiersUsed').textContent = identifiers;
+        }
+
+        function updateActiveFilterCount() {
+            document.getElementById('activeFilters').textContent = activeFilters.size;
+        }
+
+        function copyToClipboard(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                showTooltip('Copied!', btn);
+            });
+        }
+
+        function searchGoogle(query) {
+            const url = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+            window.open(url, '_blank');
+        }
+
+        function showTooltip(message, target) {
+            const tooltip = document.getElementById('tooltip');
+            tooltip.textContent = message;
+            
+            const rect = target.getBoundingClientRect();
+            tooltip.style.left = rect.left + rect.width / 2 - 40 + 'px';
+            tooltip.style.top = rect.top - 40 + 'px';
+            
+            tooltip.classList.add('show');
+            setTimeout(() => tooltip.classList.remove('show'), 2000);
+        }
+
+        function clearAll() {
+            document.getElementById('fullName').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('username').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('resultsSection').classList.remove('active');
+            document.getElementById('exportSection').style.display = 'none';
+            generatedDorks = [];
+            activeFilters.clear();
+        }
+
+        function exportToJSON() {
+            const data = {
+                generatedAt: new Date().toISOString(),
+                totalDorks: generatedDorks.length,
+                dorks: generatedDorks
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `osint-dorks-${Date.now()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showTooltip('Exported!', document.querySelector('.export-btn'));
+        }
+
+        function exportToTXT() {
+            let content = `OSINT Dorks Generated: ${new Date().toLocaleString()}\n`;
+            content += `Total Dorks: ${generatedDorks.length}\n`;
+            content += '='.repeat(80) + '\n\n';
+            
+            const grouped = {};
+            generatedDorks.forEach(d => {
+                if (!grouped[d.category]) grouped[d.category] = [];
+                grouped[d.category].push(d);
+            });
+            
+            Object.keys(grouped).forEach(cat => {
+                content += `\n## ${dorksDB[cat]?.label || cat}\n`;
+                content += '-'.repeat(60) + '\n';
+                grouped[cat].forEach(d => {
+                    content += `\n# ${d.description}\n${d.query}\n`;
+                });
+                content += '\n';
+            });
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `osint-dorks-${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showTooltip('Exported!', document.querySelectorAll('.export-btn')[1]);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function escapeJs(text) {
+            return text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && e.key === 'Enter') {
+                generateDorks();
+            }
+        });
+    </script>
+</body>
+</html>
